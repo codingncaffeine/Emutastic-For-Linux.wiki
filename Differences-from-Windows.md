@@ -58,6 +58,7 @@ A few things shipped on Linux ahead of the Windows app:
 
 - **In-game challenge/progress indicators** for RetroAchievements (primed-challenge badges, measured-progress tracker) rendered in the GL overlay.
 - **Per-game window size memory** — each game's window reopens at its last size.
+- **`P` pause hotkey** in-game — the Windows app pauses only via the overlay button.
 
 ## Not currently exposed
 

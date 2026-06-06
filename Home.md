@@ -11,7 +11,7 @@ Two artifacts per release on the [releases page](https://github.com/codingncaffe
 | `emutastic_<ver>_amd64.deb` | Debian/Ubuntu system install (`emutastic` on PATH + desktop entry) |
 | `Emutastic-<ver>-linux-x64.tar.gz` | Self-contained — extract anywhere and run `./Emutastic` |
 
-In-app updates: Preferences → About → Update Now.
+In-app updates: the app checks at startup and shows an *"Emutastic vX available — click to install"* banner — one click downloads, installs, and restarts. Manual check: Preferences → About → Update Now.
 
 ## Console Pages
 
@@ -33,6 +33,7 @@ In-app updates: Preferences → About → Update Now.
 - [[Artwork & Metadata|Artwork-and-Metadata]] — OpenVGDB by default (no account); ScreenScraper becomes primary when you log in
 - [[Cheats]] — per-game cheats, library database import, code formats per system
 - [[Cloud Sync|Cloud-Sync]] — GitHub-based battery save and database sync across PCs (interoperates with the Windows app), optional AES-256-GCM encryption
+- [[Controllers & Input|Controllers]] — mapping per console/player, hot-plugging, the disc-swap chord, rumble
 - [[Disc-Based Systems]] — .cue/.chd support, region detection, BIOS lookup
 - [[Disk Swapping]] — multi-disc auto-bundling, in-game swap chord, per-console behavior
 - [[Portable Mode]] — USB-friendly self-contained install, `portable.txt` and `--portable` triggers

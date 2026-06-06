@@ -17,6 +17,7 @@
 - [[Artwork & Metadata|Artwork-and-Metadata]]
 - [[Cheats]]
 - [[Cloud Sync|Cloud-Sync]]
+- [[Controllers|Controllers]]
 - [[Disc-Based Systems]]
 - [[Disk Swapping]]
 - [[Portable Mode|Portable-Mode]]
