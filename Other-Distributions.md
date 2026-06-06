@@ -74,6 +74,28 @@ You need: SDL3, Mesa GL/EGL, fontconfig, ICU, and optionally ffmpeg + libVLC. Th
 
 Both work out of the box. On a Wayland session the game window runs as a native Wayland toplevel (the smooth path — preferred automatically); the library window runs through Xwayland. On plain X11 everything runs through X11/SDL. No environment variables needed in either case.
 
+### wlroots compositors (Hyprland, Sway, river…)
+
+The game window only uses core Wayland protocols plus `xdg-shell`, so wlroots compositors work. One requirement: **XWayland must be enabled** — the library window needs it. Hyprland ships it on by default; if you've set `xwayland { enabled = false }` in your config, the library window won't open.
+
+## Alpine and other musl distros
+
+The tarball **does not run on musl libc** — and can't with a simple repack:
+
+- The bundled .NET runtime is glibc-linked (`linux-x64`); it won't start on musl, and .NET under Alpine's `gcompat` shim is not reliable.
+- More fundamentally, the **libretro buildbot only publishes glibc cores** — even a musl build of the app couldn't load the emulator cores it downloads. There is no musl core feed.
+
+The supported path on Alpine is a glibc container with [Distrobox](https://distrobox.it/) (or toolbox):
+
+```sh
+distrobox create --name emutastic --image debian:trixie
+distrobox enter emutastic
+sudo apt install ./emutastic_<ver>_amd64.deb
+distrobox-export --app emutastic
+```
+
+Wayland, GPU, and audio pass through automatically, so the game window still renders as a native Wayland toplevel on your host compositor. The planned Flatpak will eventually replace this recipe.
+
 ## SELinux notes (Fedora/RHEL family)
 
 The app executes cores (`.so` files) downloaded to `~/.local/share/Emutastic/Cores/`. The default targeted policy allows this for user-domain processes; if you run a hardened policy and a core fails to `dlopen`, check `ausearch -m AVC -ts recent` before suspecting the app.
