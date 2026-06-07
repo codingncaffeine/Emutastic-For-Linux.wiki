@@ -1,6 +1,9 @@
 # GameCube (Dolphin)
 
-> **Status on Linux: hidden / experimental — not currently selectable.** GameCube is hidden from the Linux UI pending performance validation. The Dolphin core integrates and runs, but it is disabled out of caution (frozen GPU clocks on the current test machine cap it well below full speed). The console does not appear in the console picker; the handler and core remain in the backend. The notes below are kept as reference for the technical background. See the `Hidden` set in [`ConsolePickerWindow.axaml.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Views/ConsolePickerWindow.axaml.cs).
+> **Status on Linux: available.** GameCube was hidden through v0.7.8 while the old test
+> machine's frozen GPU clocks made performance validation impossible; benchmarking on
+> unconstrained hardware (June 2026) showed the real ceilings were configuration, not
+> hardware — fixed below. Verified locked 60fps in Mario Kart: Double Dash on a modern GPU.
 
 ## Required Configuration
 
@@ -11,9 +14,12 @@ Dolphin libretro has specific requirements on Linux:
 | `dolphin_gfx_backend` | `OGL` | The Linux `dolphin_libretro.so` has no Direct3D backend; it uses OpenGL/Vulkan natively, and only a GL context is set up |
 | `dolphin_renderer` | `Hardware` | GPU rendering |
 | CPU core | `JIT64` (auto-picked) | Full-speed recompilation; picked at runtime from the core's valid list, with CachedInterpreter as the safe fallback |
-| `dolphin_fastmem` | `disabled` | Avoids exception-handling conflicts |
-| `dolphin_fastmem_arena` | `disabled` | Prevents a 4 GB arena reservation inside the .NET process |
-| `dolphin_main_cpu_thread` | `disabled` | Single-threaded: the CPU runs on the `retro_run` thread, so no shared GL context is needed |
+| `dolphin_fastmem` | `enabled` | The old `disabled` default was a Windows-era caution (SEH/VEH conflicts with .NET); on Linux Dolphin's SIGSEGV fastmem handler chains cleanly with the runtime's |
+| `dolphin_fastmem_arena` | `enabled` | The 4 GB arena is a virtual reservation — harmless in a 64-bit .NET process |
+| `dolphin_main_cpu_thread` | `enabled` | Dual-core: the CPU thread never touches GL, so it needs no shared context. A/B on Mario Kart DD attract race: single-core/no-fastmem 42–46fps → dual-core 54–58 → dual-core + fastmem locked 60 |
+
+> If a particular game crashes on launch, flip these three back in **Preferences → Core
+> Options** (per-core values override the defaults).
 
 > **Linux note:** The Windows build byte-patched `d3d11.dll`'s `D3D11CreateDevice` during `context_reset` to force Dolphin through OpenGL. On Linux there is no `d3d11.dll` and the core has no D3D backend, so `dolphin_gfx_backend=OGL` alone is sufficient — the D3D-blocking hooks (`OnBeforeContextReset` / `OnAfterContextReset`) are no-ops. See [`GameCubeHandler.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Services/ConsoleHandlers/GameCubeHandler.cs).
 
@@ -38,8 +44,13 @@ The order of operations matters:
 
 ## Performance Notes
 
-- FPS dips at startup are normal — Dolphin's JIT cache and ubershader cache take time to warm up.
-- On a machine with unconstrained GPU clocks, stable 60fps after the first few seconds. (On the current frozen-clock test machine the ceiling is lower, which is why the console stays hidden.)
+- **First-ever launch of a game** dips while the ubershader cache fills (compiles are inline —
+  see above); the cache persists, so later launches of the same game boot to full speed in
+  a couple of seconds.
+- Verified on unconstrained hardware: locked 60fps in gameplay with the dual-core + fastmem
+  defaults. Earlier sustained sub-60 readings traced to an emulation-loop pacing bug (a
+  frozen buffer-occupancy read in the audio cushion drain), fixed alongside the GameCube
+  enablement — see [[Emulation Timing]].
 
 ### GL Overlay Presentation
 

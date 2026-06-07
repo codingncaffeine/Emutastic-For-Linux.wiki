@@ -23,9 +23,25 @@ DRC is opt-in via `EMUTASTIC_DRC=1` outside the GL spike path; the default decou
 
 ## HW Cores
 
-HW cores (Dreamcast, GameCube, N64 GL path) are paced to a fixed content rate the same way. The rate comes from the console handler's `HardwareTargetFps` (e.g. Dreamcast forces 60) when it returns a positive value, otherwise the core's reported `av_info.timing.fps`. Pacing the emu to that fixed rate — rather than free-running on audio drain, which drifts toward ~61fps and beats against the ~60Hz display — keeps speed and audio correct while the **present thread is vsync-paced separately** and just shows the latest produced frame. A missed vblank repeats a frame instead of slowing the core.
+HW cores (Dreamcast, GameCube, N64 GL path) run in the decoupled loop, paced by **the audio
+each `retro_run` actually produces** — the game's own clock. The loop measures the
+sample-frames enqueued during the call, smooths that with an EMA, clamps it to 0.5×–4× of
+the nominal rate (the handler's `HardwareTargetFps`, e.g. Dreamcast forces 60, else the
+core's `av_info.timing.fps`), and uses the result as that iteration's frame budget. Silent
+scenes fall back to the nominal rate. The **present thread is vsync-paced separately** and
+shows the latest produced frame; a missed vblank repeats a frame instead of slowing the core.
 
-Because the loop is rate-paced rather than tied to N audio-buffer drain steps, **30fps titles need no special-casing** — a 30fps content rate is just a different `targetFrameMs`.
+This is why **30fps titles need no special-casing**: a title that advances two game frames
+per `retro_run` emits ~33ms of audio per call, so its budget is ~33ms and it settles at
+30 calls/sec. (Pacing to the *nominal* rate instead — the pre-fix behavior — flooded the
+audio queue at 2× realtime; see the Dreamcast page for the bug's history.)
+
+One subtlety in the overfill backstop (the audio cushion drain): the loop **enters** the
+drain on the smoothed occupancy (so a single device gulp can't trigger a spurious stall) but
+**exits on the live queue** — the smoothed value is only refreshed at the loop top, so
+polling it inside the wait reads a frozen number and the wait never ends until its guard
+expires. That frozen read was a long-standing multi-second-stall bug, fixed alongside the
+audio-progress pacing.
 
 ## Decoupled present (default GL path)
 

@@ -1,6 +1,10 @@
 # Dreamcast (Flycast)
 
-> **Status on Linux: hidden / experimental — not currently selectable.** Dreamcast is hidden from the Linux UI pending performance validation. The Flycast core integrates and runs (`.chd`/`.gdi`/`.cdi`/`.cue+.bin` all load, VMU saves work, achievements unlock), but it's disabled out of caution while a sustained-framerate issue at scene changes is investigated. The console does not appear in the console picker; the handler and core remain in the backend. The notes below are kept as reference. See the `Hidden` set in [`ConsolePickerWindow.axaml.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Views/ConsolePickerWindow.axaml.cs).
+> **Status on Linux: available.** Dreamcast was hidden through v0.7.8 while a sustained-
+> framerate issue at scene changes was investigated. Root-caused (June 2026): two stacked
+> pacing bugs in the emulation loop — not the core, not the hardware. Both fixed; boot
+> screens, menus, and gameplay now run gapless. Details in the pacing section below and
+> [[Emulation Timing]].
 
 ## VMU Saves / "No VMU Found"
 
@@ -44,8 +48,21 @@ All options take effect immediately without restarting the game.
 
 The Linux build sets `reicast_gdrom_fast_loading = enabled` by default. The core default (`disabled`) emulates authentic GD-ROM read speed, which makes games sit in loading/buffering scenes in real time (logged as ~5fps emu windows at every scene change, then full 60). Fast loading is the libretro docs' recommended cure and is user-overridable in Core Options.
 
-## 30fps Games Running at 2x Speed
+## 30fps Games (and the burst/starve bug that hid here)
 
-Some Dreamcast titles run at native **30fps** — they advance two game frames per `retro_run()` and produce ~33ms of audio per call. A Stopwatch-primary loop that waits one `targetFrameMs` (16.7ms) between calls runs the game at 2x speed.
+Some Dreamcast titles run at native **30fps** — they advance two game frames per `retro_run()`
+and produce ~33ms of audio per call. Pacing every call to the nominal 60Hz budget (16.7ms)
+floods the audio queue at 2× realtime; the loop's overfill backstop then becomes the de facto
+clock, and a frozen buffer-occupancy read inside that backstop turned each correction into a
+multi-second stall — the long-standing "18fps bursts with 3–4 second gaps" symptom in menus
+(Hydro Thunder was the canonical repro), plus crunchy audio as the real buffer drained to
+empty underneath.
 
-The fix is **audio-drain waiting** (the audio is delivered through an SDL3 audio stream, and pacing keys off that buffer draining at the native rate) — see [[Emulation Timing]].
+Both halves are fixed: the loop now paces each `retro_run` by **the audio it actually
+produced** — the game's own clock — so 30fps titles settle at 30, 60fps titles at 60, with
+no special-casing and a stable cushion (see [[Emulation Timing]]). Verified: Hydro Thunder
+menus lock at 30fps with zero underruns; Soulcalibur (a 60fps title) locks at 60.
+
+Flycast's threaded rendering stays at its core default (**enabled**) — it benches slightly
+faster than single-threaded and the apparent "render-thread deadlocks" investigated during
+this work turned out to be the frontend's own stalled loop, not Flycast.
