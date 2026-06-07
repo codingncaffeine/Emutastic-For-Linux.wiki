@@ -28,7 +28,7 @@ Cores that use the libretro rumble interface vibrate the controller on all four 
 
 Two notes:
 
-- **Dreamcast**: the rumble interface's *presence* is what lets the Flycast core initialize maple-bus sub-peripherals (VMU, Purupuru) — relevant once the console exits hidden status. See [[Dreamcast]].
+- **Dreamcast**: the rumble interface's *presence* is what lets the Flycast core initialize maple-bus sub-peripherals (VMU, Purupuru). See [[Dreamcast]].
 - **Nintendo 64**: the controller's single accessory slot means a game sees either the Memory Pak or the Rumble Pak, never both — switch via the cog menu's Pak selection. See [[Nintendo 64]].
 
 ## Keyboard fallback

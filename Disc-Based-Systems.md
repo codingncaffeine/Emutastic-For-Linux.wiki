@@ -10,8 +10,6 @@
 | `.cdi` | Dreamcast |
 | `.iso` | PSP, GameCube, 3DO |
 
-> **Linux status:** GameCube and Dreamcast are currently hidden from the Linux UI pending performance validation (the cores integrate and run but aren't selectable yet — see [[GameCube]] and [[Dreamcast]]). Their disc formats are listed above for reference.
-
 ## Region Auto-Detection
 
 Region is detected from No-Intro/Redump filename conventions (e.g. `(USA)`, `(Japan)`, `(Europe)`) to select the correct BIOS for systems that require region-specific BIOS files (Sega CD, Saturn, PS1).

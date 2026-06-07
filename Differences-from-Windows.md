@@ -60,10 +60,6 @@ A few things shipped on Linux ahead of the Windows app:
 - **Per-game window size memory** — each game's window reopens at its last size.
 - **`P` pause hotkey** in-game — the Windows app pauses only via the overlay button.
 
-## Not currently exposed
-
-GameCube and Dreamcast integrate and run but are hidden from the console list pending performance validation. See [[GameCube]] and [[Dreamcast]].
-
 ## Building from source
 
 Requires the .NET 10 SDK plus a C toolchain for the small vendored native libraries — details in the [README](https://github.com/codingncaffeine/Emutastic-For-Linux#readme).
