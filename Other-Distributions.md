@@ -39,7 +39,30 @@ Verified against each distribution's package index as of June 2026; package name
 SDL3 is in `extra` — everything needed is in the official repos:
 
 ```bash
-sudo pacman -S --needed sdl3 mesa fontconfig icu ffmpeg vlc
+sudo pacman -S --needed sdl3 mesa fontconfig icu ffmpeg vlc vlc-plugin-ffmpeg
+```
+
+**`vlc-plugin-ffmpeg` matters** (field-verified on EndeavourOS, June 2026): Arch splits VLC
+into per-plugin packages, and installing `vlc` alone does **not** pull in the avcodec plugin.
+Without it, LibVLC initialization fails outright (the app passes an avcodec option that the
+missing plugin makes "unknown"), so **all** video snap previews disappear — not just H.264
+ones. If your game detail cards show static images only and the log
+(`Logs/` → see [[Log Files]]) mentions LibVLC init failing, this package is the fix.
+Debian/Ubuntu users never see this because `vlc-plugin-base` ships the codec plugins together.
+
+**EndeavourOS:** unlike Debian (which ships no active firewall), EndeavourOS enables
+**firewalld** by default, and its default zone drops incoming mDNS. Not used by Emutastic
+itself — but if you import ROMs from a NAS or another machine via a `.local` hostname and
+it won't resolve, that's why: `sudo firewall-cmd --add-service=mdns --permanent && sudo
+firewall-cmd --reload`.
+
+**Building from source on Arch** works with the official repos alone — `dotnet-sdk` is
+.NET 10 as of mid-2026, and the Wayland/GL headers ship in the main packages (no `-dev`
+split):
+
+```bash
+sudo pacman -S --needed base-devel cmake pkgconf wayland mesa libglvnd dotnet-sdk
+dotnet build src/Emutastic.slnx -c Release
 ```
 
 An AUR package (`emutastic-bin`) repackaging the official tarball is being prepared; once published, `yay -S emutastic-bin` handles all of the above.
