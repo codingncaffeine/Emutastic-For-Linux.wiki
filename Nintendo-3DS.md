@@ -70,7 +70,9 @@ Azahar renders at native 400x240 (top screen). The HW renderer supports signific
 | `citra_use_hw_shader` | `enabled` | `enabled` |
 | `citra_use_shader_jit` | `enabled` | `enabled` |
 
-`citra_resolution_factor` and `citra_texture_filter` are surfaced in the cog menu; the rest are in the full Core Options panel. All options take effect immediately without restarting the game. Resolution factors above 5x have diminishing returns on the 3DS's small native resolution and may drop frames on mid-range GPUs.
+`citra_resolution_factor` and `citra_texture_filter` are surfaced in the cog menu; the rest are in the full Core Options panel. All options take effect immediately without restarting the game.
+
+High internal resolutions are cheap on the frame-transfer side: the rendered image is GPU-downscaled to the window size before readback, so the per-frame transfer cost is constant regardless of factor (a 3080 Ti holds a locked 60 at 10x). The practical ceiling is the **core's own render cost** — at very high factors a mid-range GPU can still drop frames rendering the upscaled scene, and the small 400x240 source means returns diminish past ~5x. The setting is also applied a frame after game load (a core init quirk otherwise mis-sizes the framebuffer at high factors), so a saved high resolution boots correctly.
 
 ## RetroAchievements
 
