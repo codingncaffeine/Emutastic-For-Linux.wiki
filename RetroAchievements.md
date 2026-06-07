@@ -17,7 +17,7 @@ Everything RA shows during play is rendered by the game-host's GL overlay (`Plat
 What this means for users:
 
 - The Hardcore toggle in Preferences → RetroAchievements still works locally — save states / rewind / slow-motion are disabled when it's on, mirroring the rule set RA enforces.
-- The RA server will see unlocks you earn in hardcore mode but won't credit them as hardcore on the leaderboard until Emutastic is on the approved-emulator list. They'll silently count as softcore unlocks instead.
+- **With Hardcore Mode on, RA pops an "Unknown emulator" toast at game start.** This is expected, not a bug — until Emutastic is on RA's approved-emulator list (earliest application Oct 14, 2026), the server doesn't recognize it as an approved hardcore client. Achievements still identify and unlock during play. If you'd rather not see the message, turn Hardcore Mode off (Preferences → Achievements), and we'll announce when approval lands.
 - We send a proper `Emutastic/<version> (<OS>)` User-Agent so the server can identify the client, but identification alone isn't approval — the formal review from RAdmin / SnowPin is what flips the switch.
 
 Once the 6-month gate clears we'll submit the formal application. See the [[Hardcore Compliance|Hardcore-Compliance]] page for the line-by-line audit of how Emutastic implements each requirement on RA's checklist.
