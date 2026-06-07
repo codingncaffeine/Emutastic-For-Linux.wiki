@@ -65,7 +65,11 @@ sudo pacman -S --needed base-devel cmake pkgconf wayland mesa libglvnd dotnet-sd
 dotnet build src/Emutastic.slnx -c Release
 ```
 
-An AUR package (`emutastic-bin`) repackaging the official tarball is being prepared; once published, `yay -S emutastic-bin` handles all of the above.
+Or just install from the AUR — [`emutastic-bin`](https://aur.archlinux.org/packages/emutastic-bin) repackages the official release tarball and pulls in everything above (including `vlc-plugin-ffmpeg`) as dependencies:
+
+```bash
+yay -S emutastic-bin
+```
 
 ### Fedora
 
