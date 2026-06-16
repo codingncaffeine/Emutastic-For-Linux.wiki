@@ -33,7 +33,9 @@
 **Platforms**
 - [[Other Distributions|Other-Distributions]]
 - [[Differences from Windows|Differences-from-Windows]]
+- [[macOS (Apple Silicon)|macOS]]
 - [Emutastic on Windows](https://github.com/codingncaffeine/Emutastic)
+- [Emutastic for macOS](https://github.com/codingncaffeine/Emutastic-for-Mac)
 
 **Legal**
 - [[Privacy Policy|Privacy-Policy]]
