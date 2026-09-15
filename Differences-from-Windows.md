@@ -38,7 +38,7 @@ Same files, same rotation, three deltas:
 
 ## [[Cloud Sync|Cloud-Sync]]
 
-Fully interoperable with Windows: one shared repository serves both platforms (battery saves are keyed by ROM hash, so both installs must import the same ROM files). The per-PC repository toggle works the same.
+The same per-PC backup as the Windows app, in the same repository format. The sign-in and the encryption passphrase are kept in the desktop keyring (through libsecret) rather than protected with DPAPI; without a keyring they stay in `config.json`, readable only by your user.
 
 ## Recording
 

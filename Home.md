@@ -32,7 +32,7 @@ In-app updates: the app checks at startup and shows an *"Emutastic vX available 
 
 - [[Artwork & Metadata|Artwork-and-Metadata]] — OpenVGDB by default (no account); ScreenScraper becomes primary when you log in
 - [[Cheats]] — per-game cheats, library database import, code formats per system
-- [[Cloud Sync|Cloud-Sync]] — GitHub-based battery save and database sync across PCs (interoperates with the Windows app), optional AES-256-GCM encryption
+- [[Cloud Sync|Cloud-Sync]] — back up each PC's battery saves and library database to its own private GitHub repository (same format as the Windows app), optional AES-256-GCM encryption
 - [[Controllers & Input|Controllers]] — mapping per console/player, hot-plugging, the disc-swap chord, rumble
 - [[Disc-Based Systems]] — .cue/.chd support, region detection, BIOS lookup
 - [[Disk Swapping]] — multi-disc auto-bundling, in-game swap chord, per-console behavior
