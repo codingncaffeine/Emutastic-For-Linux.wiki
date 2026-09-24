@@ -22,7 +22,7 @@ On Linux, PPSSPP requests a GL 3.1 core context but initializes GL through `glew
 
 ## RetroAchievements Hardcore
 
-The PSP hardcore carve-out applies on Linux exactly as on Windows: if you launch a PSP game with RetroAchievements **Hardcore** enabled, the session drops to **softcore** for that game (PPSSPP can't satisfy hardcore's requirements). Achievements still unlock, just without the hardcore badge.
+The PSP hardcore carve-out applies on Linux exactly as on Windows: if you launch a PSP game with RetroAchievements **Hardcore** enabled, the session drops to **casual** for that game (PPSSPP can't satisfy hardcore's requirements). Achievements still unlock, just without the hardcore badge.
 
 ## Teardown
 

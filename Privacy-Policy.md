@@ -1,7 +1,7 @@
 # Privacy Policy
 
-**Effective date**: 2026-06-06
-**Applies to**: Emutastic for Linux (all versions)
+**Effective date**: 2026-09-23 (revised to cover EmuTV themes, SteamGridDB, game manuals, the Friends refresh and the periodic cloud upload that exist as of v1.8.10; original policy 2026-06-06)
+**Applies to**: Emutastic for Linux and Emutastic for macOS (all versions)
 
 ## Summary
 
@@ -28,7 +28,15 @@ Emutastic writes the following to the user's local filesystem, under `~/.local/s
 
 ## What outbound network traffic Emutastic generates
 
-Emutastic makes outbound HTTPS requests to the following third-party services, only as part of explicit user actions (logging in, fetching artwork, downloading a core / DAT / asset, checking for updates, syncing saves) or to render content the user has explicitly opted in to display. Emutastic does not proxy these connections — requests go directly from the user's machine to the third-party service. There is no Emutastic-controlled telemetry endpoint.
+Emutastic makes outbound HTTPS requests to the following third-party services, either as part of explicit user actions (logging in, fetching artwork, downloading a core / DAT / theme / manual, checking for updates, syncing saves), to render content the user has opted in to display, or on a timer the user has switched on. Emutastic does not proxy these connections — requests go directly from the user's machine to the third-party service. There is no Emutastic-controlled telemetry endpoint.
+
+Three things run on a timer, and each exists only after the user has opted in:
+
+- **RetroAchievements play session** — while a game runs with RA signed in, rcheevos reports unlocks and rich-presence pings to RetroAchievements at its own cadence. This is the RA feature working as designed.
+- **Friends refresh** — with the Friends feature enabled, the library window periodically re-reads the public RetroAchievements profiles of the users the account follows, to show their recent unlocks. Signing out of RA or disabling Friends stops it.
+- **Periodic cloud upload** — with Cloud Sync signed in and its timing set to "Every 15 minutes during play", battery saves changed during play are uploaded to the user's own repository on that interval. "Manual only" uploads nothing until the user clicks Sync.
+
+Every other request below happens only when the user does something.
 
 ### RetroAchievements
 
@@ -36,12 +44,14 @@ Emutastic makes outbound HTTPS requests to the following third-party services, o
 |---|---|---|---|
 | RetroAchievements API (`retroachievements.org/API`) | The user is logged into RA and is playing a game or browsing the Achievements tab | The user's RA username / login token / Web API key (which the user provides), the User-Agent string `Emutastic/<version> (<Linux distribution>) <core>/<version>`, game hashes for identification | Achievement metadata, unlock confirmations, leaderboard data, profile info |
 | RetroAchievements media (`media.retroachievements.org`) | The Achievements tab, detail card, and in-game toasts render achievement badges and game icons | Anonymous image requests for badge / game IDs | PNG badge images |
+| RetroAchievements Web API, Friends feature (`retroachievements.org/API`) | Friends enabled: on a timer while the library is open, and when the user adds or opens a friend | The user's Web API key and the followed users' public RA usernames | Those users' public profile, points and recent unlocks (all data RA already shows publicly) |
 
 ### Artwork and metadata
 
 | Service | When | What is sent | What is received |
 |---|---|---|---|
-| ScreenScraper API (`screenscraper.fr/api2/`) | User opted into artwork / metadata fetching and entered ScreenScraper credentials | ScreenScraper credentials, ROM filenames / hashes | Cover art, screenshots, video previews, game metadata |
+| ScreenScraper API (`screenscraper.fr/api2/`) | User opted into artwork / metadata fetching and entered ScreenScraper credentials; also when the user downloads a game's manual | ScreenScraper credentials, ROM filenames / hashes | Cover art, screenshots, video previews, game metadata, PDF manuals |
+| SteamGridDB (`www.steamgriddb.com/api/v2/`) | Only when the user has entered their own SteamGridDB API key and fetches artwork | That API key and the game's title | Grid / cover images |
 | Arcade Italia / progettoSNAPS (`adb.arcadeitalia.net/service_scraper.php`) | Metadata refresh on an arcade game | Arcade game short name (e.g. `galaga`) | Title screen, marquee, flyer, screenshot URLs, metadata |
 | Libretro thumbnails (`thumbnails.libretro.com`) | Artwork fetch fallback | Anonymous request for `<system>/<category>/<title>.png` | PNG thumbnail image |
 | OpenVGDB cover art (`gamefaqs.gamespot.com`, `raw.githubusercontent.com`, `art.gametdb.com`) | Box-art fallback when libretro thumbnails has no image | Anonymous image request for the cover-art URL stored in OpenVGDB | Cover-art image (JPG / PNG) |
@@ -53,7 +63,7 @@ OpenVGDB itself is **not** a network service — the application ships an embedd
 | Service | When | What is sent | What is received |
 |---|---|---|---|
 | GitHub OAuth device flow (`github.com/login/device`, `github.com/login/oauth`) | The user clicks Sign In on the Cloud Sync panel | The application's OAuth client id; the user authorizes on github.com directly | A scoped access token, stored locally |
-| GitHub API (`api.github.com`) | Saves sync around game sessions or on demand | The user's battery saves / save states / library database, optionally AES-256-GCM-encrypted with a passphrase only the user knows, written to a **repository owned by the user's own GitHub account** | The same data back on other machines |
+| GitHub API (`api.github.com`) | Before a game launches (pull), after it closes and on the periodic timer if enabled (push), and when the user clicks Sync | The user's battery saves and memory cards, a snapshot of the library database (titles, play history, per-game notes) and a sync manifest, optionally AES-256-GCM-encrypted with a passphrase only the user knows, written to a **repository owned by the user's own GitHub account** (one per machine). Save states, BIOS files, screenshots, logs, caches and texture packs are never uploaded | The same data back on other machines |
 
 Nothing about Cloud Sync flows to the application author. The data lives in the user's own GitHub account, under GitHub's privacy policy, and the user can delete the repository at any time.
 
@@ -70,6 +80,7 @@ Contacted only when the user explicitly clicks Install / Update / Download on th
 | Libretro overlay-borders (`api.github.com/repos/libretro/overlay-borders/...`) | Anonymous request | Vectrex overlay PNGs |
 | The Bezel Project (`raw.githubusercontent.com/thebezelproject/...`, `api.github.com/repos/thebezelproject/...`) | Anonymous request for a bezel PNG by game short-name | Bezel artwork |
 | Redump (`redump.org/datfile/<slug>/`) | Anonymous request | Redump DAT file for disc-based systems |
+| ES-DE theme catalogue (`gitlab.com/es-de/themes/themes-list/`) and the theme repositories it points to (`gitlab.com` / `github.com` archive downloads) | Anonymous request when the user opens EmuTV's theme picker, and when they install a theme | The theme list, then the chosen theme's archive |
 
 (Unlike the Windows app, no SDL3 or FFmpeg binaries are downloaded — on Linux those are system packages.)
 
@@ -89,7 +100,9 @@ Emutastic operates no servers. There is no Emutastic backend, database, log aggr
 - Libretro: [libretro.com](https://www.libretro.com/)
 - The Bezel Project: [github.com/thebezelproject](https://github.com/thebezelproject)
 - Redump: [redump.org](http://redump.org/)
-- GitHub: [github.com](https://github.com/)
+- GitHub (releases, DATs, overlays, and the user's own cloud-sync repository): [github.com](https://github.com/)
+- GitLab (ES-DE theme catalogue and themes hosted there): [gitlab.com](https://gitlab.com/)
+- SteamGridDB: [steamgriddb.com](https://www.steamgriddb.com/)
 
 ## Data retention
 

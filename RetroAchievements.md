@@ -161,4 +161,4 @@ For achievements with measured progress ("3 of 5 rats killed"), rcheevos fires `
 
 Subscribe to the event and accumulate updates in a `ConcurrentDictionary<uint, AchievementInfo>` on the emu thread; the GL overlay reads the latest snapshot and draws the tracker pill described above. **Don't write to disk from inside the event handler** — it runs on the latency-critical per-frame thread; a SQLite write there causes audio crackle and frame stalls. Flush the snapshot once at emulator close on a background `Task.Run`.
 
-Persist hardcore-mode at capture time and gate display on a match: softcore-captured "73%" is meaningless under hardcore (different ruleset, server resets state on mode switch).
+Persist hardcore-mode at capture time and gate display on a match: casual-captured "73%" is meaningless under hardcore (different ruleset, server resets state on mode switch).
