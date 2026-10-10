@@ -2,7 +2,7 @@
 
 This page tracks how **Emutastic for Linux** implements every item in [RetroAchievements' hardcore-mode compliance requirements](https://docs.retroachievements.org/general/hardcore-compliance-requirements.html). Sections below mirror RA's own structure (A–H) and address each bullet on the official list. It is the Linux counterpart of the Windows app's [Hardcore Compliance](https://github.com/codingncaffeine/Emutastic/wiki/Hardcore-Compliance) page — same author, same product family, independently audited against this codebase.
 
-**Status**: Re-audited September 23, 2026 against the current text of RA's page (last substantive change April 9, 2026; on June 30, 2026 RA renamed "Casual" to "Casual", and this page and the app follow that wording). Code and documentation are current as of v1.8.10, which added the two items the re-audit found: the achievement runtime now resets with the game, and disc swaps are verified by rcheevos. The eligibility timeline (Section D) gates a standalone application until December 9, 2026 (six-month rule); the application will be made once for the emulator as a whole on the Windows app's date, October 14, 2026, and this port's dates are stated there. Nothing on the auto-fail list is outstanding.
+**Status**: Re-audited October 10, 2026 against the current text of RA's page (unchanged since June 30, 2026, when RA renamed "Softcore" to "Casual"; last substantive change April 9, 2026; this page and the app follow the Casual wording). The formal application for the emulator as a whole was submitted on October 9, 2026 and is awaiting RA's review; this port's own dates are stated in Section D. The re-audit found one gap in this port, fixed in v1.9.3 (October 10, 2026): core options that switch on a core's own cheat engine (Dolphin, PPSSPP, MAME, FBNeo) were reachable in a hardcore session and are now locked for its length. The September 23 items (the achievement runtime resets with the game; every disc swap is verified by rcheevos) shipped in v1.8.10. Optional items are tracked at the bottom.
 
 **Architecture note (Linux-specific):** games run in a separate `--game-host` process (the library window and the game window are different OS processes). All hardcore enforcement lives in the game-host process ([`Emulator/EmulatorSession.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Emulator/EmulatorSession.cs)), which reads configuration once at session start and never writes it — referenced throughout below.
 
@@ -64,11 +64,13 @@ This page tracks how **Emutastic for Linux** implements every item in [RetroAchi
 
 ✅ All three categories are blocked.
 
-* **Built-in cheat engine**: every apply path funnels through a single chokepoint that short-circuits when hardcore is active — session-start apply, in-game toggles, database import, the live re-apply queued by the library's cheat editor (`reload-cheats` over the process boundary), and post-state-load re-apply. The in-game Cheats menu row is additionally hidden/disabled in hardcore.
+* **Built-in cheat engine (the frontend's)**: every apply path funnels through a single chokepoint that short-circuits when hardcore is active — session-start apply, in-game toggles, database import, the live re-apply queued by the library's cheat editor (`reload-cheats` over the process boundary), and post-state-load re-apply. The in-game Cheats menu row is additionally hidden/disabled in hardcore.
+* **Built-in cheat engines (the cores' own)**: several cores run a cheat engine of their own, switched on through a core option that the libretro cheat API never sees — Dolphin's `dolphin_cheats_enabled` (Gecko / Action Replay codes from the game's INI), PPSSPP's `ppsspp_cheats` (CWCheat), MAME's `mame_cheats_enable` (the cheat.7z collection), MAME 2003-Plus's `mame2003-plus_cheat_input_ports` (the IPF_CHEAT "fake dip switch" ports) and FBNeo's one-option-per-cheat `fbneo-cheat-…` entries. Since v1.9.3 a hardcore session serves each of these its disabled value (the core's default when it lists no "disabled"), whatever Preferences → Core Options holds. The decision is taken before the core loads, so it already applies when the core reads its options in `retro_load_game`; the player sees "Cheat options are disabled in hardcore mode" once, and the saved choice comes back in casual. RetroArch does not lock these; RA's rule covers built-in cheat engines, so Emutastic does.
 * **Mountable cheat devices**: none are emulated. Cheat codes apply via the libretro `retro_cheat_set` interface and frontend Action Replay RAM writes — both behind the same gate.
-* **External cheat files**: per-game JSON, blocked by the gate above. The one path the frontend cannot reach is PPSSPP's own `cheats/<DiscID>.ini`, which the core reads directly with no libretro signal for hardcore. As on Windows, Emutastic therefore **refuses hardcore on PSP entirely**: launching a PSP game with hardcore enabled drops that session to casual with a visible message ("Hardcore Mode is disabled for PSP titles — achievements still track").
+* **External cheat files**: per-game JSON, blocked by the gate above. The one path the frontend cannot gate directly is PPSSPP's own `cheats/<DiscID>.ini`, which the core reads itself with no libretro signal for hardcore. As on Windows, Emutastic therefore **refuses hardcore on PSP entirely**: launching a PSP game with hardcore enabled drops that session to casual with a visible message ("Hardcore Mode is disabled for PSP titles — achievements still track"). The `ppsspp_cheats` lock above is a second line of defence.
+* **Enhancement packs that patch the ROM**: a Mesen HD pack whose `hires.txt` carries a `<patch>` tag makes the core patch the ROM at load, so rcheevos would have hashed the clean file while modified code runs. Such a launch is demoted to casual for the session; setting the pack to None restores hardcore on the next launch. ROM hacks proper are identified by their patched bytes (see [[ROM Hacks|ROM-Hacks]]), so they earn on their own sets or show as unsupported, never against the base game.
 
-**Code reference:** Chokepoint — [`EmulatorSession.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Emulator/EmulatorSession.cs) (`ExecuteCheatsApplyOnEmuThread`, with the explicit RA-compliance comment). Cog-row gating — same file (`buildCogMain`, the `cheatable` predicate). PSP carve-out — same file (`InitRetroAchievements`, the `effectiveHardcore` demotion).
+**Code reference:** Chokepoint — [`EmulatorSession.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Emulator/EmulatorSession.cs) (`ExecuteCheatsApplyOnEmuThread`, with the explicit RA-compliance comment). Cog-row gating — same file (`buildCogMain`, the `cheatable` predicate). Launch decision (PSP and ROM-patch demotions) — [`HardcoreLaunchPolicy.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Services/HardcoreLaunchPolicy.cs) (`Evaluate`, `DemotionMessage`), taken in `EmulatorSession.cs` (`DecideHardcoreForLaunch`, before `_core.LoadGame`; consumed by `InitRetroAchievements`). Core-option lock — same two files (`IsCheatCoreOption`, `LockedValue`; `HandleGetVariable`). ROM-patch detection — [`HdPackService.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Services/HdPackService.cs) (`ActiveModHasRomPatch`).
 
 > *Rewind is disabled in hardcore.*
 
@@ -105,9 +107,9 @@ State **creation** stays fully functional in hardcore — only loading is blocke
 
 > *Switching from casual to hardcore is not allowed mid-session… must result in a full reset…*
 
-✅ Doubly enforced by the process architecture: the hardcore flag is snapshotted into the game-host process at `InitRetroAchievements` and the host **never re-reads configuration** — a Preferences toggle flipped mid-session lives in the library process and physically cannot reach the running game. It takes effect on the next launch, which is a fresh process and a fresh session. Additionally, if rcheevos itself demands a reset (`RC_CLIENT_EVENT_RESET`, e.g. hardcore being enabled at game load), the handler resets **both** the achievement runtime and the game (`retro_reset`) — stricter than required.
+✅ Doubly enforced by the process architecture: the hardcore decision is taken once in the game-host process (`DecideHardcoreForLaunch`, before the core loads) and snapshotted at `InitRetroAchievements`, and the host **never re-reads configuration** — a Preferences toggle flipped mid-session lives in the library process and physically cannot reach the running game. It takes effect on the next launch, which is a fresh process and a fresh session. Additionally, if rcheevos itself demands a reset (`RC_CLIENT_EVENT_RESET`, e.g. hardcore being enabled at game load), the handler resets **both** the achievement runtime and the game (`retro_reset`) — stricter than required.
 
-**Code reference:** Snapshot — [`EmulatorSession.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Emulator/EmulatorSession.cs) (`_raHardcoreActive`, assigned once in `InitRetroAchievements`; `RaHardcoreActive` property). Reset handler — same file (`ResetRequested` subscription). Host-never-writes-config convention — [`GameHost.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/GameHost.cs).
+**Code reference:** Decision and snapshot — [`EmulatorSession.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Emulator/EmulatorSession.cs) (`DecideHardcoreForLaunch` → `_raHardcoreIntent`; `_raHardcoreActive`, assigned once in `InitRetroAchievements`; `RaHardcoreActive` property). The one mid-session change is downward: when rcheevos rejects a swapped disc the session drops to casual (`RaChangeMedia`), which RA's rule permits. Reset handler — same file (`ResetRequested` subscription). Host-never-writes-config convention — [`GameHost.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/GameHost.cs).
 
 > *Users should be allowed to create save states while in hardcore for debugging…*
 
@@ -123,7 +125,7 @@ State **creation** stays fully functional in hardcore — only loading is blocke
 
 **Disc swaps** (not a listed bullet, but the same integrity concern): the in-game swap chord (L3 + Start by default) cycles the disc through the core's disk-control interface. Since v1.8.10 every swap hands the newly inserted disc file to rcheevos (`rc_client_begin_identify_and_change_media`), which verifies it belongs to the loaded game and drops a hardcore session to casual itself when it is not recognised; the session mirrors that drop in its snapshot and says so on screen. The disc file is resolved from the launch `.m3u`; when a hardcore session has no playlist to resolve from, the swap is refused rather than continuing on unverified media.
 
-**Code reference:** [`EmulatorSession.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Emulator/EmulatorSession.cs) (`SwapToNextDisk`, `ResolveDiscPath`, `RaChangeMedia`). Client wrapper — [`RetroAchievementsClient.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Services/RetroAchievementsClient.cs) (`ChangeMedia`).
+**Code reference:** [`EmulatorSession.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Emulator/EmulatorSession.cs) (`SwapToNextDisk`, `ResolveDiscPath`, `RaChangeMedia`). Playlist entry → file — [`DiscPlaylist.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Services/DiscPlaylist.cs) (`ResolveDiscPath`). Client wrapper — [`RetroAchievementsClient.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Services/RetroAchievementsClient.cs) (`ChangeMedia`; every pending check is kept until rcheevos answers it).
 
 ---
 
@@ -143,7 +145,7 @@ The OS segment comes from `/etc/os-release` (e.g. `Debian GNU/Linux 13`). The co
 
 > *Segment A (Required): numeric, incrementing version…*
 
-✅ Semantic versioning (1.8.10 as of this page), numeric and incrementing across every release tag. The Windows, Linux and macOS builds are one emulator to RA: all three identify as `Emutastic/` and, since September 23, 2026, share one version line (this port moved from its own 0.9.x numbering to 1.8.10 so the "numeric and incrementing" rule holds for the name as a whole). The OS segment tells the platforms apart.
+✅ Semantic versioning (1.9.3 as of this page), numeric and incrementing across every release tag. The Windows, Linux and macOS builds are one emulator to RA: all three identify as `Emutastic/` and, since September 23, 2026, share one version line (this port moved from its own 0.9.x numbering to 1.8.10 so the "numeric and incrementing" rule holds for the name as a whole). The three builds release independently, so their patch numbers can differ for a while; each platform's own sequence only ever goes up. The OS segment tells the platforms apart.
 
 > *Segment B (Optional): OS name and version.* — ✅ From `/etc/os-release`.
 
@@ -151,7 +153,7 @@ The OS segment comes from `/etc/os-release` (e.g. `Debian GNU/Linux 13`). The co
 
 > *Emulators discovered to have previously identified as another client must disclose…*
 
-📋 To be stated at application time: this build identifies as **Emutastic** — the same product identity as the Windows Emulator by the same author, never as any third-party client. The shared identity across the two platforms will be disclosed explicitly.
+✅ Stated in the application (October 9, 2026): this build identifies as **Emutastic** — the same product identity as the Windows Emutastic by the same author, never as any third-party client. The shared identity across the platforms was disclosed explicitly.
 
 ---
 
@@ -159,7 +161,7 @@ The OS segment comes from `/etc/os-release` (e.g. `Debian GNU/Linux 13`). The co
 
 > *The emulator, or the parent emulator it is forked from, must have been publicly available for at least 6 months…*
 
-⏳ Pending. The repository has been public since May 31, 2026, the first tag (v0.5.0) is from June 5, 2026, and the first GitHub release with binaries (v0.8.3) was published **June 9, 2026** → the conservative standalone application date is **December 9, 2026**. The Windows Emutastic — same author, same product, the codebase this port mirrors — has been public since **April 14, 2026**; the application will be made once for the emulator as a whole on that date, October 14, 2026, with this port's dates stated, and RA decides whether the ports count under the parent.
+⏳ Submitted, awaiting RA's review. The repository has been public since May 31, 2026, the first tag (v0.5.0) is from June 5, 2026, and the first GitHub release with binaries (v0.8.3) was published **June 9, 2026** → the conservative standalone date is **December 9, 2026**. The Windows Emutastic — same author, same product, the codebase this port mirrors — has been public since **April 14, 2026** (six months: October 14, 2026); the application was submitted once for the emulator as a whole on October 9, 2026, with this port's dates stated, and RA decides whether the ports count under the parent.
 
 ---
 
@@ -207,7 +209,7 @@ The OS segment comes from `/etc/os-release` (e.g. `Debian GNU/Linux 13`). The co
 
 * **Loading save states in hardcore mode** — ✅ Blocked at two layers. See Section B ([`RequestLoadState` + `ExecuteLoadOnEmuThread`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Emulator/EmulatorSession.cs)).
 * **Allowing rewind / slo-mo / frame advance in hardcore** — ✅ N/A; the features do not exist.
-* **Allowing gameplay-altering cheats in hardcore** — ✅ Blocked at the [`ExecuteCheatsApplyOnEmuThread`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Emulator/EmulatorSession.cs) chokepoint; PSP carved out entirely.
+* **Allowing gameplay-altering cheats in hardcore** — ✅ Blocked at the [`ExecuteCheatsApplyOnEmuThread`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Emulator/EmulatorSession.cs) chokepoint; from v1.9.3 the cores' own cheat options are locked too ([`HardcoreLaunchPolicy`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Services/HardcoreLaunchPolicy.cs)); PSP carved out entirely.
 * **Switching to hardcore without a reset** — ✅ Impossible by process isolation; rcheevos-demanded resets also reset the game.
 * **Non-unique user agent** — ✅ Unique `Emutastic/<version>` with OS + core segments.
 * **Undisclosed prior identification as another emulator** — ✅ None; shared Windows/Linux product identity to be disclosed proactively.
@@ -234,10 +236,12 @@ Quick lookup for the hardcore-specific code. All links are to the live `main` br
 | Load-button hide + hit-test gate | `EmulatorSession.cs` / [`GlOsd.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Platform/GlOsd.cs) | present-loop status hit-test / `DrawStatus` |
 | Cheat apply gate (chokepoint) | `EmulatorSession.cs` | `ExecuteCheatsApplyOnEmuThread` |
 | Cheat menu gating | `EmulatorSession.cs` | `buildCogMain` `cheatable` predicate |
-| PSP hardcore carve-out | `EmulatorSession.cs` | `InitRetroAchievements` (`effectiveHardcore`) |
+| Launch decision (setting, PSP and ROM-patch carve-outs) | [`HardcoreLaunchPolicy.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Services/HardcoreLaunchPolicy.cs) / `EmulatorSession.cs` | `Evaluate`, `DemotionMessage` / `DecideHardcoreForLaunch`, `_raHardcoreIntent` |
+| Cheat core-option lock | `HardcoreLaunchPolicy.cs` / `EmulatorSession.cs` | `IsCheatCoreOption`, `LockedValue` / `HandleGetVariable` |
+| Self-test of the pure rules | [`HardcoreSelfTest.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/HardcoreSelfTest.cs) | `--selftest-hardcore` |
 | rcheevos reset → game reset | `EmulatorSession.cs` | `ResetRequested` subscription |
 | Game reset → runtime reset | `EmulatorSession.cs` | `RaReset` (emu loop, next to `retro_reset`) |
-| Disc swap → media verification | `EmulatorSession.cs` / `RetroAchievementsClient.cs` | `SwapToNextDisk`, `ResolveDiscPath`, `RaChangeMedia` / `ChangeMedia` |
+| Disc swap → media verification | `EmulatorSession.cs` / [`DiscPlaylist.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Services/DiscPlaylist.cs) / `RetroAchievementsClient.cs` | `SwapToNextDisk`, `RaChangeMedia` / `ResolveDiscPath` / `ChangeMedia` |
 | Marshaled-layout guard | [`RcheevosInterop.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Services/RcheevosInterop.cs) / `native/rcheevos/checkabi.c` | `VerifyAbi` |
 | `.cheevos` progress side-car | `EmulatorSession.cs` | `FinalizeSave` / `RequestLoadState` / `ExecuteLoadOnEmuThread` |
 | Side-car rename/delete | [`MainWindow.axaml.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Views/MainWindow.axaml.cs) | save-state card context menu |

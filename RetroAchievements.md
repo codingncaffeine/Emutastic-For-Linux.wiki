@@ -12,15 +12,15 @@ Everything RA shows during play is rendered by the game-host's GL overlay (`Plat
 
 ## Hardcore mode status
 
-**Hardcore unlocks are not yet officially supported.** RetroAchievements requires an emulator to be publicly available for at least 6 months before its application for hardcore approval will even be considered.
+**Hardcore approval is pending.** RetroAchievements requires an emulator to be publicly available for at least 6 months before it reviews the emulator for hardcore compliance. Emutastic (the Windows app this port mirrors) was first released on April 14, 2026; the formal application for the emulator as a whole was **submitted on October 9, 2026** and is awaiting RA's review.
 
-What this means for users:
+What this means for users until Emutastic is on RA's approved list:
 
-- The Hardcore toggle in Preferences → RetroAchievements still works locally — save states / rewind / slow-motion are disabled when it's on, mirroring the rule set RA enforces.
-- **With Hardcore Mode on, RA pops an "Unknown emulator" toast at game start.** This is expected, not a bug — until Emutastic is on RA's approved-emulator list (earliest application Oct 14, 2026), the server doesn't recognize it as an approved hardcore client. Achievements still identify and unlock during play. If you'd rather not see the message, turn Hardcore Mode off (Preferences → Achievements), and we'll announce when approval lands.
-- We send a proper `Emutastic/<version> (<OS>)` User-Agent so the server can identify the client, but identification alone isn't approval — the formal review from RAdmin / SnowPin is what flips the switch.
+- The Hardcore toggle in Preferences → Achievements enforces the rules locally either way — save-state loading and cheats (the in-app cheats and, from v1.9.3, the cores' own cheat options) are blocked when it's on, and disc swaps are verified by rcheevos. Emutastic has no rewind, slow-motion or frame advance to disable.
+- **With Hardcore Mode on, RA pops an "Unknown emulator" toast at game start.** This is expected, not a bug — until Emutastic is on RA's approved-emulator list, the server doesn't recognize it as an approved hardcore client. Achievements still identify and unlock during play. If you'd rather not see the message, turn Hardcore Mode off, and we'll announce when approval lands.
+- We send a proper `Emutastic/<version> (<OS>) <core>/<version>` User-Agent so the server can identify the client, but identification alone isn't approval — the formal review from RAdmin / SnowPin is what flips the switch.
 
-Once the 6-month gate clears we'll submit the formal application. See the [[Hardcore Compliance|Hardcore-Compliance]] page for the line-by-line audit of how Emutastic implements each requirement on RA's checklist.
+See the [[Hardcore Compliance|Hardcore-Compliance]] page for the line-by-line audit of how Emutastic for Linux implements each requirement on RA's checklist, re-audited on October 10, 2026.
 
 The code-side blockers are closed: save-state loading and cheats are gated in hardcore, the user-agent is unique and well-formed, and a persistent HARDCORE indicator shows during play. Remaining items before application are documentation-side (privacy policy page, FOSS core listing).
 

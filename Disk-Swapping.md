@@ -12,8 +12,13 @@ When the chord fires, the bottom status bar shows one of:
 - `Disk: side change` — FDS side flip injected (Nestopia / Mesen / FCEUmm)
 - `Disk swap: only one disc loaded — put all discs in the same folder and re-import` — game has a single image; see auto-bundling below
 - `Disk swap: this core doesn't support disc switching` — the core never registered the libretro disk control interface
+- `Disc switch blocked in hardcore: the next disc can't be verified (launch from an .m3u)` — RetroAchievements hardcore session and the game was not launched from a playlist; see below
 
 The chord is **round-robin**: it cycles 1 → 2 → 3 → 1 again. RetroArch's deferred-insert timing is mirrored (a ~100-frame delay between `set_image_index` and the matching `set_eject_state(false)`) so cores like Beetle PSX get their CD audio engine the spin-down they expect. The chord and disk-control handling live in [`EmulatorSession.cs`](https://github.com/codingncaffeine/Emutastic-For-Linux/blob/main/src/Emutastic/Emulator/EmulatorSession.cs).
+
+### RetroAchievements and disc swaps
+
+With RetroAchievements signed in, every swap hands the inserted disc's file to rcheevos, which checks that the disc belongs to the game it identified at launch (since v1.8.10). The file comes from the launch playlist: entry N of the `.m3u` is disc N, which is how the cores number their images too. In a **hardcore** session this has two visible effects: a game that was not launched from an `.m3u` cannot swap (the status bar says so), because there is no file to verify; and a disc rcheevos does not recognise for the loaded game drops the session to casual, the HARDCORE chip goes away and a message explains why. FDS side changes are not a media change and are never checked. Details on the [[Hardcore Compliance|Hardcore-Compliance]] page.
 
 ### Default chord rationale
 
